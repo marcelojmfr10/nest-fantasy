@@ -10,6 +10,7 @@ import { HealthModule } from './health/health.module.js';
 import { MatchesModule } from './matches/matches.module.js';
 import { PredictionsModule } from './predictions/predictions.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { TeamsModule } from './teams/teams.module.js';
 import { TournamentsModule } from './tournaments/tournaments.module.js';
@@ -36,6 +37,7 @@ import { UsersModule } from './users/users.module.js';
     // Niega por defecto: toda ruta declara @Public(), @Can.Anyone() o @Can(Policy, ...).
     AuthorizationModule.forRoot(),
     StorageModule,
+    RealtimeModule,
     UsersModule,
     CountriesModule,
     TeamsModule,
