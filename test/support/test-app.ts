@@ -8,6 +8,8 @@ import { AppModule } from '../../src/app.module.js';
 import { Role } from '../../src/generated/prisma/enums.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { setupApp } from '../../src/setup-app.js';
+import { ImageStorage } from '../../src/storage/image-storage.js';
+import { InMemoryImageStorage } from './in-memory-image.storage.js';
 
 export const PASSWORD = 'Secreta#2026';
 
@@ -15,6 +17,7 @@ export interface TestApp {
   app: INestApplication<App>;
   prisma: PrismaService;
   mailbox: InMemoryMailTransport;
+  images: InMemoryImageStorage;
   http: () => ReturnType<typeof request>;
   /** Crea un usuario confirmado directamente en la base y devuelve su id y token. */
   createUser: (options?: {
@@ -28,17 +31,20 @@ export interface TestApp {
 let sequence = 0;
 
 /**
- * App completa contra fantasy_test, con el correo en memoria y un hash de contraseña
+ * App completa contra fantasy_test, con el correo e imágenes en memoria y un hash de contraseña
  * barato (el real tarda ~0,3 s por hash).
  */
 export async function createTestApp(): Promise<TestApp> {
   const mailbox = new InMemoryMailTransport();
   const hasher = new PasswordHasher({ logN: 10 });
+  const images = new InMemoryImageStorage();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(MailTransport)
     .useValue(mailbox)
     .overrideProvider(PasswordHasher)
     .useValue(hasher)
+    .overrideProvider(ImageStorage)
+    .useValue(images)
     .compile();
 
   const app = moduleRef.createNestApplication<INestApplication<App>>();
@@ -55,6 +61,7 @@ export async function createTestApp(): Promise<TestApp> {
     app,
     prisma,
     mailbox,
+    images,
     http: () => request(app.getHttpServer()),
     createUser: async ({ role = Role.USER, confirmed = true, email } = {}) => {
       sequence += 1;
