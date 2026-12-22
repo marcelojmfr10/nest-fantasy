@@ -59,6 +59,7 @@ Ver `.env.template`. La app valida las variables al arrancar y se detiene si fal
 | `MAIL_FROM` | Remitente, p. ej. `Fantasy <no-reply@tu-dominio.com>` (con Resend, de un dominio verificado) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_STARTTLS` | SMTP. Mailpit: `localhost`, `1025`, sin usuario, `never` |
 | `RESEND_API_KEY` | Obligatoria con `MAIL_PROVIDER=resend` |
+| `CLOUDINARY_URL` | `cloudinary://<api_key>:<api_secret>@<cloud_name>` (panel de Cloudinary > API Keys). Sin ella la API arranca, pero subir imágenes responde 503 |
 | `AUTH_THROTTLE_LIMIT` | Peticiones por minuto y por IP a `/api/auth/*` (10) |
 
 ## Autenticación
@@ -75,6 +76,23 @@ Ver `.env.template`. La app valida las variables al arrancar y se detiene si fal
 ## Correo
 
 En desarrollo los correos van a Mailpit (`http://localhost:8025`), que no los entrega a nadie. En producción se usa [Resend](https://resend.com) con `MAIL_PROVIDER=resend` y `RESEND_API_KEY`: no hay contraseñas de una cuenta personal en la configuración. El remitente debe pertenecer a un dominio verificado en Resend.
+
+## Catálogos
+
+Lectura para cualquier usuario autenticado; escritura solo `ADMIN`.
+
+| Recurso | Endpoints |
+|---|---|
+| Países | `GET /api/countries`, `GET /api/countries/options` (público), `GET /api/countries/:id`, `POST`, `PATCH /:id`, `DELETE /:id` |
+| Equipos | `GET /api/teams`, `GET /api/teams/options?countryId=`, `GET /api/teams/:id`, `POST`, `PATCH /:id`, `DELETE /:id` |
+| Torneos | `GET /api/tournaments`, `GET /api/tournaments/options` (activos), `GET /api/tournaments/:id`, `POST`, `PATCH /:id`, `DELETE /:id` |
+| Equipos de un torneo | `GET /api/tournaments/:id/teams`, `GET /api/tournaments/:id/teams/options`, `POST /api/tournaments/:id/teams` `{ teamId }`, `DELETE /api/tournaments/:id/teams/:teamId` |
+
+- Borrar algo con registros relacionados responde 409 `ERR002`; un nombre repetido, 409 `ERR003`.
+
+## Imágenes
+
+Equipos y torneos aceptan JSON o `multipart/form-data` con una imagen opcional en el campo `image` (jpeg, png o webp, máximo 2 MB; el tipo se comprueba por el contenido). Se guardan en Cloudinary en `fantasy/<carpeta>`. Al reemplazar o borrar, se elimina la imagen anterior; si falla la escritura en la base, se elimina la recién subida.
 
 ## Convenciones de la API
 

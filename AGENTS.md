@@ -36,6 +36,9 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 | Perfil y listado de usuarios | `src/users/` |
 | Correo (transporte y plantillas es/en) | `src/mail/` |
 | Primer administrador | `scripts/create-admin.ts` |
+| Catálogos | `src/countries/`, `src/teams/`, `src/tournaments/` (incluye `tournament-teams.service.ts`) |
+| Imágenes (Cloudinary) | `src/storage/` (`ImageStorage`, `CloudinaryImageStorage`, `ImageUploader`), `src/common/upload/image-file.ts` |
+| Transformaciones para formularios | `src/common/dto/form-transforms.ts` (`ToInt`, `ToBoolean`, `Trim`, `EmptyToNull`) |
 | Errores de dominio | `src/common/errors/error-code.ts`, `app.exception.ts`, `src/common/filters/all-exceptions.filter.ts` |
 
 ## Reglas
@@ -48,6 +51,10 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 - Errores de negocio con `AppException(ErrorCode.X)`. Las violaciones de restricciones de Prisma las traduce el filtro global (`P2002` → 409 `ERR003`, `P2003` → 409 `ERR002`, `P2025` → 404 `ERR001`); no comprobar antes de escribir.
 - Listas: siempre con `orderBy` y `pageArgs()`; filtros de texto con `contains()` (sin distinguir mayúsculas).
 - Fechas en UTC (`timestamptz`).
+- Un id de la ruta que no existe responde 404 `ERR001` (`orNotFound()`); una referencia inválida en el body responde 400 con su código (`ERR004` país, `ERR005` equipo...).
+- No hacer spread de un DTO en `data` de Prisma: listar los campos (oxlint `no-misused-spread` y evita escribir campos de más).
+- En los DTO no declarar campos sin decorador de validación: con `useDefineForClassFields` existen como `undefined` y el `ValidationPipe` (`forbidNonWhitelisted`) los rechaza. El campo de archivo solo va en una clase `*Form` para `@ApiBody`.
+- Imágenes: endpoints con `@AcceptsImage()` + `@ImageFile()`, y en el service `ImageUploader.save()` (sube, escribe, compensa si falla y borra la anterior) y `discard()` al borrar. En pruebas, `ImageStorage` se sustituye por `InMemoryImageStorage`.
 
 ## Autenticación y permisos
 
