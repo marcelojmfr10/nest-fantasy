@@ -5,6 +5,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
 import { envValidationSchema } from './config/env.validation.js';
 import { CountriesModule } from './countries/countries.module.js';
+import { GroupsModule } from './groups/groups.module.js';
 import { HealthModule } from './health/health.module.js';
 import { MatchesModule } from './matches/matches.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -39,6 +40,7 @@ import { UsersModule } from './users/users.module.js';
     TeamsModule,
     TournamentsModule,
     MatchesModule,
+    GroupsModule,
     HealthModule,
   ],
 })
