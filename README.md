@@ -90,6 +90,21 @@ Lectura para cualquier usuario autenticado; escritura solo `ADMIN`.
 
 - Borrar algo con registros relacionados responde 409 `ERR002`; un nombre repetido, 409 `ERR003`.
 
+## Partidos
+
+| Endpoint | Quién |
+|---|---|
+| `GET /api/tournaments/:id/matches` (abiertos primero, por fecha) | autenticado |
+| `GET /api/matches/:id` | autenticado |
+| `POST /api/tournaments/:id/matches` `{ date, localId, visitorId, isActive? }` | `ADMIN` |
+| `PATCH /api/matches/:id` | `ADMIN` |
+| `DELETE /api/matches/:id` | `ADMIN` |
+
+- Local y visitante deben ser distintos y estar inscritos en el torneo (`ERR010`, `ERR011`).
+- Al crear un partido se generan los pronósticos vacíos de todos los miembros de los grupos del torneo.
+- **Cierre:** al enviar `goalsLocal` y `goalsVisitor`, el partido se cierra y, en la misma transacción, cada pronóstico recibe 10 puntos si acierta el marcador exacto y 0 en otro caso. Corregir el resultado recalcula los puntos. Enviar los dos en `null` reabre el partido y quita los puntos. Un solo marcador responde 400.
+- Borrar un partido elimina sus pronósticos vacíos; si alguien ya pronosticó, responde 409 `ERR002`.
+
 ## Imágenes
 
 Equipos y torneos aceptan JSON o `multipart/form-data` con una imagen opcional en el campo `image` (jpeg, png o webp, máximo 2 MB; el tipo se comprueba por el contenido). Se guardan en Cloudinary en `fantasy/<carpeta>`. Al reemplazar o borrar, se elimina la imagen anterior; si falla la escritura en la base, se elimina la recién subida.
