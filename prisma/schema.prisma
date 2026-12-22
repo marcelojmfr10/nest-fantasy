@@ -1,0 +1,12 @@
+// Esquema de Fantasy. Los modelos se agregan en la fase feat/prisma-schema.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

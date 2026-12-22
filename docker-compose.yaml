@@ -1,0 +1,25 @@
+services:
+  fantasy-db:
+    image: postgres:16
+    container_name: fantasy_database
+    restart: unless-stopped
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: fantasydb
+    volumes:
+      - fantasy-db-data:/var/lib/postgresql/data
+      - ./docker/init:/docker-entrypoint-initdb.d:ro
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: fantasy_mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # interfaz web
+
+volumes:
+  fantasy-db-data:
