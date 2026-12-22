@@ -1,8 +1,12 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { AuthorizationModule } from '@nestjs/authorization';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AuthModule } from './auth/auth.module.js';
 import { envValidationSchema } from './config/env.validation.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
@@ -10,7 +14,21 @@ import { PrismaModule } from './prisma/prisma.module.js';
       isGlobal: true,
       validationSchema: envValidationSchema,
     }),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => [
+        {
+          ttl: 60_000,
+          limit: config.getOrThrow<number>('AUTH_THROTTLE_LIMIT'),
+        },
+      ],
+    }),
     PrismaModule,
+    // AuthModule (autenticación) debe ir antes que AuthorizationModule: su guard pone el usuario.
+    AuthModule,
+    // Niega por defecto: toda ruta declara @Public(), @Can.Anyone() o @Can(Policy, ...).
+    AuthorizationModule.forRoot(),
+    UsersModule,
     HealthModule,
   ],
 })

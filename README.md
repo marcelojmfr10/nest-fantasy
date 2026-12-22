@@ -19,12 +19,14 @@ cp .env.template .env       # completar valores
 docker compose up -d        # Postgres en 5434 y Mailpit en 1025/8025
 npx prisma migrate dev      # aplica las migraciones
 npx prisma db seed          # países iniciales (idempotente)
+ADMIN_EMAIL=admin@ejemplo.com ADMIN_PASSWORD='Clave#2026' npm run create-admin
 npm run start:dev
 ```
 
 - API: `http://localhost:3000/api`
 - Documentación OpenAPI (fuera de producción): `http://localhost:3000/docs`
 - Salud: `GET /api/health`
+- Correos de desarrollo (Mailpit): `http://localhost:8025`
 
 ## Scripts
 
@@ -38,6 +40,7 @@ npm run start:dev
 | `npm run test:e2e` | Pruebas e2e (`test/*.e2e-spec.ts`) |
 | `npm run prisma:migrate` | `prisma migrate dev` |
 | `npx prisma db seed` | Siembra los países (no crea usuarios) |
+| `npm run create-admin` | Crea el primer ADMIN o asciende uno existente (`ADMIN_EMAIL`, `ADMIN_PASSWORD`; opcionales `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME`, `ADMIN_COUNTRY`) |
 
 ## Variables de entorno
 
@@ -49,6 +52,29 @@ Ver `.env.template`. La app valida las variables al arrancar y se detiene si fal
 | `PORT` | Puerto HTTP (3000) |
 | `DATABASE_URL` | Cadena de conexión de Postgres |
 | `CORS_ORIGINS` | Orígenes permitidos separados por coma. Vacío permite cualquiera (solo desarrollo) |
+| `JWT_SECRET` | Clave HS256, mínimo 32 caracteres (`openssl rand -base64 48`) |
+| `JWT_EXPIRES_IN` | Vigencia del token: `15m`, `12h`, `7d`... (7d) |
+| `FRONTEND_URL` | Base de los enlaces de los correos (`/confirm-email?token=`, `/reset-password?token=`) |
+| `MAIL_PROVIDER` | `smtp` (desarrollo, Mailpit) o `resend` (producción) |
+| `MAIL_FROM` | Remitente, p. ej. `Fantasy <no-reply@tu-dominio.com>` (con Resend, de un dominio verificado) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_STARTTLS` | SMTP. Mailpit: `localhost`, `1025`, sin usuario, `never` |
+| `RESEND_API_KEY` | Obligatoria con `MAIL_PROVIDER=resend` |
+| `AUTH_THROTTLE_LIMIT` | Peticiones por minuto y por IP a `/api/auth/*` (10) |
+
+## Autenticación
+
+- `POST /api/auth/register`: crea un `USER`. Solo con token de un `ADMIN` se puede crear otro `ADMIN`. Envía el correo de confirmación.
+- `POST /api/auth/confirm-email` `{ token }`, `POST /api/auth/resend-confirmation` `{ email }`.
+- `POST /api/auth/login` `{ email, password }` devuelve `{ accessToken, expiresIn, user }`. Enviar después `Authorization: Bearer <accessToken>`.
+  - `ERR006` credenciales incorrectas (igual para correo desconocido), `ERR007` cuenta bloqueada 5 minutos tras 3 fallos, `ERR008` correo sin confirmar.
+- `POST /api/auth/forgot-password` `{ email }` (responde 204 aunque el correo no exista) y `POST /api/auth/reset-password` `{ token, newPassword }`.
+- Los tokens de los correos son de un solo uso: confirmación 24 h, recuperación 1 h (`ERR020` si no sirven).
+- Contraseña: 8 caracteres o más, con mayúscula, minúscula, dígito y símbolo.
+- Cuenta: `GET /api/users/me`, `PATCH /api/users/me`, `POST /api/users/me/password` `{ currentPassword, newPassword }`. `GET /api/users` (paginado) solo para `ADMIN`.
+
+## Correo
+
+En desarrollo los correos van a Mailpit (`http://localhost:8025`), que no los entrega a nadie. En producción se usa [Resend](https://resend.com) con `MAIL_PROVIDER=resend` y `RESEND_API_KEY`: no hay contraseñas de una cuenta personal en la configuración. El remitente debe pertenecer a un dominio verificado en Resend.
 
 ## Convenciones de la API
 

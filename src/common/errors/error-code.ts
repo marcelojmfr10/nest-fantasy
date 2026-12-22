@@ -30,4 +30,6 @@ export enum ErrorCode {
   PredictionsClosed = 'ERR018',
   /** El usuario no está activo en el grupo. */
   InactiveMember = 'ERR019',
+  /** Token de confirmación o recuperación inválido, usado o vencido. */
+  InvalidToken = 'ERR020',
 }
