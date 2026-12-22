@@ -105,9 +105,29 @@ Lectura para cualquier usuario autenticado; escritura solo `ADMIN`.
 - **Cierre:** al enviar `goalsLocal` y `goalsVisitor`, el partido se cierra y, en la misma transacción, cada pronóstico recibe 10 puntos si acierta el marcador exacto y 0 en otro caso. Corregir el resultado recalcula los puntos. Enviar los dos en `null` reabre el partido y quita los puntos. Un solo marcador responde 400.
 - Borrar un partido elimina sus pronósticos vacíos; si alguien ya pronosticó, responde 409 `ERR002`.
 
+## Grupos y miembros
+
+| Endpoint | Quién |
+|---|---|
+| `GET /api/groups` (mis grupos, con código) | autenticado |
+| `GET /api/groups/public` (activos) y `GET /api/groups/:id` | público, sin código |
+| `GET /api/groups/by-code/:code` (vista previa) | autenticado |
+| `POST /api/groups` `{ name, tournamentId, remarks? }` + imagen | cualquier usuario (queda como administrador del grupo) |
+| `PATCH /api/groups/:id` `{ name?, remarks?, isActive? }` + imagen, `DELETE /api/groups/:id` | administrador del grupo o `ADMIN` |
+| `POST /api/groups/join` `{ code }` | autenticado |
+| `GET /api/groups/:id/members`, `GET /api/groups/:id/members/me` | autenticado |
+| `POST /api/groups/:id/members` `{ userId, isActive? }`, `PATCH /api/groups/:id/members/:memberId` `{ isActive }` | administrador del grupo o `ADMIN` |
+
+- El código (6 caracteres, sin 0/O ni 1/I) solo lo ven los miembros: es lo que permite unirse.
+- Al unirse por código la membresía queda inactiva hasta que el administrador del grupo la active. Agregado por el administrador, queda activo salvo que se indique lo contrario.
+- Al crear el grupo o entrar un miembro se generan sus pronósticos vacíos para todos los partidos del torneo.
+- Solo se puede crear un grupo de un torneo activo (`ERR009`). El torneo de un grupo no cambia.
+- Borrar un grupo elimina sus miembros y pronósticos vacíos; si hay pronósticos con marcador responde 409 `ERR002` (desactivarlo en su lugar).
+- La lista de miembros no incluye correo ni teléfono.
+
 ## Imágenes
 
-Equipos y torneos aceptan JSON o `multipart/form-data` con una imagen opcional en el campo `image` (jpeg, png o webp, máximo 2 MB; el tipo se comprueba por el contenido). Se guardan en Cloudinary en `fantasy/<carpeta>`. Al reemplazar o borrar, se elimina la imagen anterior; si falla la escritura en la base, se elimina la recién subida.
+Equipos, torneos y grupos aceptan JSON o `multipart/form-data` con una imagen opcional en el campo `image` (jpeg, png o webp, máximo 2 MB; el tipo se comprueba por el contenido). Se guardan en Cloudinary en `fantasy/<carpeta>`. Al reemplazar o borrar, se elimina la imagen anterior; si falla la escritura en la base, se elimina la recién subida.
 
 ## Convenciones de la API
 

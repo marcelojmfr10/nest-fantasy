@@ -32,7 +32,7 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 | Seed (solo países) | `prisma/seed.ts`, `prisma/data/countries.ts` |
 | Preparación de e2e (recrea `fantasy_test`) | `test/global-setup.ts`, `vitest.config.e2e.ts` |
 | Autenticación (JWT, login, bloqueo, tokens de correo) | `src/auth/` (`auth.service.ts`, `jwt-auth.provider.ts`, `user-tokens.service.ts`, `login-attempts.ts`) |
-| Permisos | `src/auth/policies/` (`AdminPolicy`), `@nestjs/authorization` |
+| Permisos | `src/auth/policies/` (`AdminPolicy`), `src/groups/group.policy.ts` (`GroupPolicy`), `@nestjs/authorization` |
 | Perfil y listado de usuarios | `src/users/` |
 | Correo (transporte y plantillas es/en) | `src/mail/` |
 | Primer administrador | `scripts/create-admin.ts` |
@@ -40,6 +40,7 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 | Imágenes (Cloudinary) | `src/storage/` (`ImageStorage`, `CloudinaryImageStorage`, `ImageUploader`), `src/common/upload/image-file.ts` |
 | Transformaciones para formularios | `src/common/dto/form-transforms.ts` (`ToInt`, `ToBoolean`, `Trim`, `EmptyToNull`) |
 | Partidos, cierre y puntos | `src/matches/matches.service.ts`, reglas en `src/matches/scoring.ts` |
+| Grupos, miembros, unirse por código | `src/groups/` (`groups.service.ts`, `members.service.ts`, `group.policy.ts`, `empty-predictions.ts`) |
 | Errores de dominio | `src/common/errors/error-code.ts`, `app.exception.ts`, `src/common/filters/all-exceptions.filter.ts` |
 
 ## Reglas
@@ -53,6 +54,9 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 - Listas: siempre con `orderBy` y `pageArgs()`; filtros de texto con `contains()` (sin distinguir mayúsculas).
 - Fechas en UTC (`timestamptz`).
 - Los puntos solo los asigna `MatchesService.update` al cerrar el partido (10 por marcador exacto), dentro de una transacción con el cambio del partido. Primero 0 a todos y luego 10 a los exactos: un `NOT` con columnas nulas no seleccionaría los pronósticos vacíos.
+- Un grupo y sus miembros solo los gestiona su administrador o un `ADMIN`: rutas con `@Can.Anyone()` y en el service `GroupsService.authorizeManage()` (404 si no existe, luego `GroupPolicy`). Un miembro se busca siempre dentro del grupo de la ruta.
+- El código del grupo no sale en las vistas públicas (`publicGroupSelect`).
+- Crear un grupo o agregar un miembro genera sus pronósticos vacíos (`createEmptyPredictions`) en la misma transacción.
 - Crear un partido genera los pronósticos vacíos de los miembros de los grupos del torneo (`createMany` con `skipDuplicates`, sin consultas en bucle).
 - Un id de la ruta que no existe responde 404 `ERR001` (`orNotFound()`); una referencia inválida en el body responde 400 con su código (`ERR004` país, `ERR005` equipo...).
 - No hacer spread de un DTO en `data` de Prisma: listar los campos (oxlint `no-misused-spread` y evita escribir campos de más).
