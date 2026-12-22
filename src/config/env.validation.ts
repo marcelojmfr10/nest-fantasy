@@ -40,6 +40,12 @@ export const envValidationSchema = Joi.object({
     otherwise: Joi.optional().allow(''),
   }),
 
+  // cloudinary://<api_key>:<api_secret>@<cloud_name>. Sin ella, subir imágenes responde 503.
+  CLOUDINARY_URL: Joi.string()
+    .uri({ scheme: ['cloudinary'] })
+    .allow('')
+    .default(''),
+
   // Peticiones por minuto y por IP a las rutas de /auth.
   AUTH_THROTTLE_LIMIT: Joi.number().integer().min(1).default(10),
 });

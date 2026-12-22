@@ -18,3 +18,11 @@ export class AppException extends HttpException {
     return new AppException(code, HttpStatus.NOT_FOUND);
   }
 }
+
+/** Devuelve el registro o lanza 404 ERR001. */
+export function orNotFound<T>(row: T | null | undefined): T {
+  if (row === null || row === undefined) {
+    throw AppException.notFound();
+  }
+  return row;
+}

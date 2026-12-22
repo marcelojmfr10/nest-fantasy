@@ -4,8 +4,12 @@ import { AuthorizationModule } from '@nestjs/authorization';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
 import { envValidationSchema } from './config/env.validation.js';
+import { CountriesModule } from './countries/countries.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { StorageModule } from './storage/storage.module.js';
+import { TeamsModule } from './teams/teams.module.js';
+import { TournamentsModule } from './tournaments/tournaments.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -28,7 +32,11 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     // Niega por defecto: toda ruta declara @Public(), @Can.Anyone() o @Can(Policy, ...).
     AuthorizationModule.forRoot(),
+    StorageModule,
     UsersModule,
+    CountriesModule,
+    TeamsModule,
+    TournamentsModule,
     HealthModule,
   ],
 })
