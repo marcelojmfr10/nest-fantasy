@@ -32,4 +32,8 @@ export enum ErrorCode {
   InactiveMember = 'ERR019',
   /** Token de confirmación o recuperación inválido, usado o vencido. */
   InvalidToken = 'ERR020',
+  /** Los pronósticos de los demás se ven 10 minutos antes del partido. */
+  PredictionsHidden = 'ERR021',
+  /** Solo los miembros del grupo pueden ver sus pronósticos. */
+  NotGroupMember = 'ERR022',
 }
