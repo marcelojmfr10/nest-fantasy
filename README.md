@@ -18,6 +18,7 @@ npm install                 # también genera el cliente Prisma
 cp .env.template .env       # completar valores
 docker compose up -d        # Postgres en 5434 y Mailpit en 1025/8025
 npx prisma migrate dev      # aplica las migraciones
+npx prisma db seed          # países iniciales (idempotente)
 npm run start:dev
 ```
 
@@ -36,6 +37,7 @@ npm run start:dev
 | `npm test` | Pruebas unitarias (`*.spec.ts`) |
 | `npm run test:e2e` | Pruebas e2e (`test/*.e2e-spec.ts`) |
 | `npm run prisma:migrate` | `prisma migrate dev` |
+| `npx prisma db seed` | Siembra los países (no crea usuarios) |
 
 ## Variables de entorno
 
@@ -53,3 +55,7 @@ Ver `.env.template`. La app valida las variables al arrancar y se detiene si fal
 - Prefijo `/api`.
 - Listas paginadas con `?page=1&limit=10&filter=texto` (máximo 200 por página). Respuesta: `{ data, meta: { total, page, limit, pages } }`.
 - Errores: `{ statusCode, code?, message }`. `code` es un código de dominio `ERRxxx` (ver `src/common/errors/error-code.ts`).
+
+## Pruebas e2e
+
+Se ejecutan contra la base `fantasy_test` del contenedor (la crea `docker/init/01-test-db.sql`). Antes de cada ejecución, `test/global-setup.ts` la recrea con `prisma migrate reset --force` y siembra los países. **Aborta si `DATABASE_URL` no apunta a `fantasy_test`**, para no borrar otra base. Otra URL de pruebas: variable `TEST_DATABASE_URL`.
