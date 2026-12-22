@@ -31,6 +31,11 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 | Paginación | `src/common/pagination.ts`, `src/common/dto/pagination-query.dto.ts` |
 | Seed (solo países) | `prisma/seed.ts`, `prisma/data/countries.ts` |
 | Preparación de e2e (recrea `fantasy_test`) | `test/global-setup.ts`, `vitest.config.e2e.ts` |
+| Autenticación (JWT, login, bloqueo, tokens de correo) | `src/auth/` (`auth.service.ts`, `jwt-auth.provider.ts`, `user-tokens.service.ts`, `login-attempts.ts`) |
+| Permisos | `src/auth/policies/` (`AdminPolicy`), `@nestjs/authorization` |
+| Perfil y listado de usuarios | `src/users/` |
+| Correo (transporte y plantillas es/en) | `src/mail/` |
+| Primer administrador | `scripts/create-admin.ts` |
 | Errores de dominio | `src/common/errors/error-code.ts`, `app.exception.ts`, `src/common/filters/all-exceptions.filter.ts` |
 
 ## Reglas
@@ -43,12 +48,24 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 - Errores de negocio con `AppException(ErrorCode.X)`. Las violaciones de restricciones de Prisma las traduce el filtro global (`P2002` → 409 `ERR003`, `P2003` → 409 `ERR002`, `P2025` → 404 `ERR001`); no comprobar antes de escribir.
 - Listas: siempre con `orderBy` y `pageArgs()`; filtros de texto con `contains()` (sin distinguir mayúsculas).
 - Fechas en UTC (`timestamptz`).
+
+## Autenticación y permisos
+
+- `@nestjs/authentication` pone un guard global: toda ruta exige token salvo `@Public()` o `@Authenticate({ optional: true })`.
+- `@nestjs/authorization` niega por defecto: toda ruta declara `@Public()`, `@Can.Anyone()` o `@Can(Policy, 'habilidad')`. `AuthModule` se importa antes que `AuthorizationModule` en `AppModule`.
+- Escrituras de catálogos y datos de otros usuarios: `@Can(AdminPolicy, 'manage')`. Comprobaciones sobre un registro (dueño, admin del grupo) en el service, con el usuario del token.
+- El usuario y su rol se leen de la base en cada petición (`JwtAuth.validate`); el token solo lleva `sub`. Nunca tomar usuario ni rol del body.
+- Las respuestas de usuarios usan `authUserSelect`: nunca exponer `passwordHash`, tokens ni contadores de bloqueo.
+- Login: comprobar siempre la contraseña con `PasswordHasher.verify()` antes de decidir (también sin usuario), para no revelar qué correos existen. `forgot-password` y `resend-confirmation` responden 204 siempre.
+- Tokens de correo: aleatorios, de un solo uso, guardados como SHA-256 (`UserTokensService`).
+- Correo: un fallo de envío se registra y no rompe la petición. En pruebas, `MailTransport` se sustituye por `InMemoryMailTransport`.
 - Si cambia el comportamiento, las reglas o la configuración, actualizar `README.md` y este archivo en el mismo cambio.
 
 ## Pruebas
 
 - Unitarias junto al código (`*.spec.ts`); e2e en `test/*.e2e-spec.ts` contra la base `fantasy_test`, que se recrea en cada ejecución. El setup aborta si `DATABASE_URL` apunta a otra base: no quitar ese resguardo.
 - Prisma bloquea `migrate reset` lanzado por un agente; hace falta el consentimiento explícito del usuario (variable `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION`). No versionar esa variable.
+- Helper `test/support/test-app.ts`: app con correo en memoria, `PasswordHasher` barato, `createUser()` (usuario confirmado + token) y `tokenFromMail()`. Todo endpoint de escritura nuevo necesita una prueba de permisos (usuario normal rechazado, admin o dueño aceptado).
 - Las e2e arrancan la app con `setupApp()` para probar la misma configuración que `main.ts`.
 - El seed no crea usuarios ni datos de prueba: cada prueba crea lo que necesita.
 
