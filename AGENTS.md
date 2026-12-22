@@ -29,6 +29,8 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 | Cliente Prisma | `src/prisma/prisma.service.ts` (generado en `src/generated/prisma`, no versionado) |
 | Esquema y migraciones | `prisma/schema.prisma`, `prisma/migrations` |
 | Paginación | `src/common/pagination.ts`, `src/common/dto/pagination-query.dto.ts` |
+| Seed (solo países) | `prisma/seed.ts`, `prisma/data/countries.ts` |
+| Preparación de e2e (recrea `fantasy_test`) | `test/global-setup.ts`, `vitest.config.e2e.ts` |
 | Errores de dominio | `src/common/errors/error-code.ts`, `app.exception.ts`, `src/common/filters/all-exceptions.filter.ts` |
 
 ## Reglas
@@ -42,6 +44,13 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 - Listas: siempre con `orderBy` y `pageArgs()`; filtros de texto con `contains()` (sin distinguir mayúsculas).
 - Fechas en UTC (`timestamptz`).
 - Si cambia el comportamiento, las reglas o la configuración, actualizar `README.md` y este archivo en el mismo cambio.
+
+## Pruebas
+
+- Unitarias junto al código (`*.spec.ts`); e2e en `test/*.e2e-spec.ts` contra la base `fantasy_test`, que se recrea en cada ejecución. El setup aborta si `DATABASE_URL` apunta a otra base: no quitar ese resguardo.
+- Prisma bloquea `migrate reset` lanzado por un agente; hace falta el consentimiento explícito del usuario (variable `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION`). No versionar esa variable.
+- Las e2e arrancan la app con `setupApp()` para probar la misma configuración que `main.ts`.
+- El seed no crea usuarios ni datos de prueba: cada prueba crea lo que necesita.
 
 ## Documentación de NestJS
 
