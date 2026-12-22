@@ -42,6 +42,7 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 | Partidos, cierre y puntos | `src/matches/matches.service.ts`, reglas en `src/matches/scoring.ts` |
 | Grupos, miembros, unirse por código | `src/groups/` (`groups.service.ts`, `members.service.ts`, `group.policy.ts`, `empty-predictions.ts`) |
 | Pronósticos, plazo de 10 min, posiciones, balance | `src/predictions/` (reglas en `prediction-window.ts`) |
+| Tiempo real | `src/realtime/` (`realtime.gateway.ts`, `realtime-notifier.service.ts`, contrato en `realtime-events.ts`) |
 | Errores de dominio | `src/common/errors/error-code.ts`, `app.exception.ts`, `src/common/filters/all-exceptions.filter.ts` |
 
 ## Reglas
@@ -61,6 +62,8 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 - La edición de un pronóstico es un `updateMany` condicional (dueño, sin resultado, plazo, miembro activo): no separar la comprobación de la escritura. Después se consulta solo para elegir el código de error.
 - Los pronósticos ajenos se ven solo cuando `arePredictionsVisible()`; la regla vive en el backend, no en el cliente.
 - Las posiciones usan `$queryRaw` con `Prisma.sql` (valores siempre parametrizados, nunca `$queryRawUnsafe`).
+- Si una escritura cambia miembros o partidos, avisar con `RealtimeNotifier` desde el service, después de guardar con éxito (fuera de la transacción). Los eventos llevan solo Ids, nunca datos. Un fallo al emitir se registra y no rompe la petición.
+- El gateway autentica el handshake con `WsAuthenticator` (`required: false`) y sus mensajes son `@Public()`: no confiar en el usuario de un socket para nada más que su sala `user-{id}`.
 - Crear un partido genera los pronósticos vacíos de los miembros de los grupos del torneo (`createMany` con `skipDuplicates`, sin consultas en bucle).
 - Un id de la ruta que no existe responde 404 `ERR001` (`orNotFound()`); una referencia inválida en el body responde 400 con su código (`ERR004` país, `ERR005` equipo...).
 - No hacer spread de un DTO en `data` de Prisma: listar los campos (oxlint `no-misused-spread` y evita escribir campos de más).

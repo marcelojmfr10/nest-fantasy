@@ -139,6 +139,29 @@ Lectura para cualquier usuario autenticado; escritura solo `ADMIN`.
 - Los pronósticos de los demás en un partido se ven cuando ya no se pueden cambiar (10 minutos antes o con resultado): antes responde 403 `ERR021`. Quien no es miembro recibe 403 `ERR022`.
 - Posiciones: suma de puntos por usuario, ordenada por puntos, nombre y apellido. Los empates comparten posición y filtrar por nombre no cambia la posición.
 
+## Tiempo real
+
+socket.io en el namespace `/realtime` (ruta por defecto `/socket.io`), con los mismos orígenes CORS que la API. Los eventos solo llevan Ids: el cliente vuelve a pedir los datos por REST.
+
+```ts
+const socket = io(`${apiUrl}/realtime`, { auth: { token } }); // token opcional
+await socket.emitWithAck('subscribeGroup', { groupId }); // { ok: true }
+socket.on('matchChanged', ({ tournamentId, matchId }) => recargar());
+```
+
+| Mensaje del cliente | Efecto |
+|---|---|
+| `subscribeGroup { groupId }` | entra en las salas del grupo y de su torneo |
+| `unsubscribeGroup { groupId }` | sale del grupo (y del torneo si ningún otro grupo suscrito lo comparte) |
+
+| Evento del servidor | Cuándo | Sala |
+|---|---|---|
+| `membersChanged { groupId }` | alguien se une, lo agregan o lo activan o desactivan | grupo |
+| `matchChanged { tournamentId, matchId }` | se crea, edita, cierra o borra un partido | torneo |
+| `groupsChanged` | al usuario lo agregan a un grupo | usuario (requiere token) |
+
+Se admiten conexiones anónimas (la vista pública de posiciones se actualiza). Un token inválido conecta como anónimo.
+
 ## Imágenes
 
 Equipos, torneos y grupos aceptan JSON o `multipart/form-data` con una imagen opcional en el campo `image` (jpeg, png o webp, máximo 2 MB; el tipo se comprueba por el contenido). Se guardan en Cloudinary en `fantasy/<carpeta>`. Al reemplazar o borrar, se elimina la imagen anterior; si falla la escritura en la base, se elimina la recién subida.

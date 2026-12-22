@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { ConfiguredIoAdapter } from './realtime/configured-io.adapter.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 
 /**
@@ -14,5 +15,6 @@ export function setupApp(app: INestApplication): void {
     }),
   );
   app.useGlobalFilters(new AllExceptionsFilter());
+  app.useWebSocketAdapter(new ConfiguredIoAdapter(app));
   app.enableShutdownHooks();
 }

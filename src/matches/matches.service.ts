@@ -5,6 +5,7 @@ import { ErrorCode } from '../common/errors/error-code.js';
 import { contains, pageArgs, paginated } from '../common/pagination.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RealtimeNotifier } from '../realtime/realtime-notifier.service.js';
 import { CreateMatchDto, UpdateMatchDto } from './dto/match.dto.js';
 import { EXACT_SCORE_POINTS, isFinished } from './scoring.js';
 
@@ -29,7 +30,10 @@ export const matchSelect = {
 
 @Injectable()
 export class MatchesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly realtime: RealtimeNotifier,
+  ) {}
 
   /** Abiertos primero y por fecha, como en el backend .NET. */
   async findByTournament(tournamentId: number, query: PaginationQueryDto) {
@@ -74,7 +78,7 @@ export class MatchesService {
     await this.ensureTournament(tournamentId);
     await this.ensureTeams(tournamentId, dto.localId, dto.visitorId);
 
-    return this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       const match = await tx.match.create({
         data: {
           tournamentId,
@@ -102,6 +106,8 @@ export class MatchesService {
       }
       return match;
     });
+    this.realtime.matchChanged(tournamentId, created.id);
+    return created;
   }
 
   /**
@@ -146,7 +152,7 @@ export class MatchesService {
       );
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const updated = await this.prisma.$transaction(async (tx) => {
       const match = await tx.match.update({
         where: { id },
         data: {
@@ -183,19 +189,22 @@ export class MatchesService {
       }
       return match;
     });
+    this.realtime.matchChanged(updated.tournamentId, id);
+    return updated;
   }
 
   /**
    * Borra el partido junto con sus pronósticos vacíos. Si alguien ya pronosticó,
    * no se borra (409 ERR002).
    */
-  async remove(id: number): Promise<{ tournamentId: number }> {
-    return this.prisma.$transaction(async (tx) => {
+  async remove(id: number): Promise<void> {
+    const { tournamentId } = await this.prisma.$transaction(async (tx) => {
       await tx.prediction.deleteMany({
         where: { matchId: id, goalsLocal: null, goalsVisitor: null },
       });
       return tx.match.delete({ where: { id }, select: { tournamentId: true } });
     });
+    this.realtime.matchChanged(tournamentId, id);
   }
 
   private async ensureTournament(id: number): Promise<void> {

@@ -6,6 +6,7 @@ import { ErrorCode } from '../common/errors/error-code.js';
 import { contains, pageArgs, paginated } from '../common/pagination.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RealtimeNotifier } from '../realtime/realtime-notifier.service.js';
 import { AddMemberDto } from './dto/group.dto.js';
 import { createEmptyPredictions } from './empty-predictions.js';
 import { normalizeGroupCode } from './group-code.js';
@@ -26,6 +27,7 @@ export class MembersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly groups: GroupsService,
+    private readonly realtime: RealtimeNotifier,
   ) {}
 
   async findAll(groupId: number, query: PaginationQueryDto) {
@@ -84,7 +86,9 @@ export class MembersService {
     if (!group?.isActive) {
       throw new AppException(ErrorCode.InvalidGroupCode);
     }
-    return this.addMembership(group, user.id, false);
+    const member = await this.addMembership(group, user.id, false);
+    this.realtime.membersChanged(group.id);
+    return member;
   }
 
   /** El administrador del grupo (o un ADMIN) agrega un usuario, activo por defecto. */
@@ -97,7 +101,14 @@ export class MembersService {
     if (!user) {
       throw new AppException(ErrorCode.InvalidUser);
     }
-    return this.addMembership(group, user.id, dto.isActive ?? true);
+    const member = await this.addMembership(
+      group,
+      user.id,
+      dto.isActive ?? true,
+    );
+    this.realtime.membersChanged(group.id);
+    this.realtime.groupsChanged(user.id);
+    return member;
   }
 
   /**
@@ -118,6 +129,7 @@ export class MembersService {
     if (count === 0) {
       throw AppException.notFound(ErrorCode.InvalidUserGroup);
     }
+    this.realtime.membersChanged(groupId);
     return this.prisma.userGroup.findUniqueOrThrow({
       where: { id: memberId },
       select: memberSelect,
