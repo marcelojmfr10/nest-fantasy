@@ -39,6 +39,7 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 | Catálogos | `src/countries/`, `src/teams/`, `src/tournaments/` (incluye `tournament-teams.service.ts`) |
 | Imágenes (Cloudinary) | `src/storage/` (`ImageStorage`, `CloudinaryImageStorage`, `ImageUploader`), `src/common/upload/image-file.ts` |
 | Transformaciones para formularios | `src/common/dto/form-transforms.ts` (`ToInt`, `ToBoolean`, `Trim`, `EmptyToNull`) |
+| Partidos, cierre y puntos | `src/matches/matches.service.ts`, reglas en `src/matches/scoring.ts` |
 | Errores de dominio | `src/common/errors/error-code.ts`, `app.exception.ts`, `src/common/filters/all-exceptions.filter.ts` |
 
 ## Reglas
@@ -51,6 +52,8 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 - Errores de negocio con `AppException(ErrorCode.X)`. Las violaciones de restricciones de Prisma las traduce el filtro global (`P2002` → 409 `ERR003`, `P2003` → 409 `ERR002`, `P2025` → 404 `ERR001`); no comprobar antes de escribir.
 - Listas: siempre con `orderBy` y `pageArgs()`; filtros de texto con `contains()` (sin distinguir mayúsculas).
 - Fechas en UTC (`timestamptz`).
+- Los puntos solo los asigna `MatchesService.update` al cerrar el partido (10 por marcador exacto), dentro de una transacción con el cambio del partido. Primero 0 a todos y luego 10 a los exactos: un `NOT` con columnas nulas no seleccionaría los pronósticos vacíos.
+- Crear un partido genera los pronósticos vacíos de los miembros de los grupos del torneo (`createMany` con `skipDuplicates`, sin consultas en bucle).
 - Un id de la ruta que no existe responde 404 `ERR001` (`orNotFound()`); una referencia inválida en el body responde 400 con su código (`ERR004` país, `ERR005` equipo...).
 - No hacer spread de un DTO en `data` de Prisma: listar los campos (oxlint `no-misused-spread` y evita escribir campos de más).
 - En los DTO no declarar campos sin decorador de validación: con `useDefineForClassFields` existen como `undefined` y el `ValidationPipe` (`forbidNonWhitelisted`) los rechaza. El campo de archivo solo va en una clase `*Form` para `@ApiBody`.
