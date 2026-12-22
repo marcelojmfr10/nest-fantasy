@@ -8,6 +8,7 @@ import { CountriesModule } from './countries/countries.module.js';
 import { GroupsModule } from './groups/groups.module.js';
 import { HealthModule } from './health/health.module.js';
 import { MatchesModule } from './matches/matches.module.js';
+import { PredictionsModule } from './predictions/predictions.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { TeamsModule } from './teams/teams.module.js';
@@ -41,6 +42,7 @@ import { UsersModule } from './users/users.module.js';
     TournamentsModule,
     MatchesModule,
     GroupsModule,
+    PredictionsModule,
     HealthModule,
   ],
 })

@@ -125,6 +125,20 @@ Lectura para cualquier usuario autenticado; escritura solo `ADMIN`.
 - Borrar un grupo elimina sus miembros y pronósticos vacíos; si hay pronósticos con marcador responde 409 `ERR002` (desactivarlo en su lugar).
 - La lista de miembros no incluye correo ni teléfono.
 
+## Pronósticos y posiciones
+
+| Endpoint | Quién |
+|---|---|
+| `GET /api/groups/:id/predictions/me` (abiertos primero, con `isOpen`) | autenticado |
+| `PATCH /api/predictions/:id` `{ goalsLocal, goalsVisitor }` | solo el dueño |
+| `GET /api/groups/:id/predictions/me/balance` (partidos con resultado y `totalPoints`) | autenticado |
+| `GET /api/groups/:id/matches/:matchId/predictions` | miembros del grupo o `ADMIN` |
+| `GET /api/groups/:id/positions` | público |
+
+- Un pronóstico solo se edita si el partido no tiene resultado, faltan más de 10 minutos y el dueño está activo en el grupo (`ERR018`, `ERR019`). Un pronóstico ajeno responde 404 `ERR016`. Los dos marcadores van juntos; los dos en `null` borran el pronóstico.
+- Los pronósticos de los demás en un partido se ven cuando ya no se pueden cambiar (10 minutos antes o con resultado): antes responde 403 `ERR021`. Quien no es miembro recibe 403 `ERR022`.
+- Posiciones: suma de puntos por usuario, ordenada por puntos, nombre y apellido. Los empates comparten posición y filtrar por nombre no cambia la posición.
+
 ## Imágenes
 
 Equipos, torneos y grupos aceptan JSON o `multipart/form-data` con una imagen opcional en el campo `image` (jpeg, png o webp, máximo 2 MB; el tipo se comprueba por el contenido). Se guardan en Cloudinary en `fantasy/<carpeta>`. Al reemplazar o borrar, se elimina la imagen anterior; si falla la escritura en la base, se elimina la recién subida.

@@ -41,6 +41,7 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 | Transformaciones para formularios | `src/common/dto/form-transforms.ts` (`ToInt`, `ToBoolean`, `Trim`, `EmptyToNull`) |
 | Partidos, cierre y puntos | `src/matches/matches.service.ts`, reglas en `src/matches/scoring.ts` |
 | Grupos, miembros, unirse por código | `src/groups/` (`groups.service.ts`, `members.service.ts`, `group.policy.ts`, `empty-predictions.ts`) |
+| Pronósticos, plazo de 10 min, posiciones, balance | `src/predictions/` (reglas en `prediction-window.ts`) |
 | Errores de dominio | `src/common/errors/error-code.ts`, `app.exception.ts`, `src/common/filters/all-exceptions.filter.ts` |
 
 ## Reglas
@@ -57,6 +58,9 @@ Antes de dar algo por terminado: `npm run build`, `npm run lint`, `npm test` y `
 - Un grupo y sus miembros solo los gestiona su administrador o un `ADMIN`: rutas con `@Can.Anyone()` y en el service `GroupsService.authorizeManage()` (404 si no existe, luego `GroupPolicy`). Un miembro se busca siempre dentro del grupo de la ruta.
 - El código del grupo no sale en las vistas públicas (`publicGroupSelect`).
 - Crear un grupo o agregar un miembro genera sus pronósticos vacíos (`createEmptyPredictions`) en la misma transacción.
+- La edición de un pronóstico es un `updateMany` condicional (dueño, sin resultado, plazo, miembro activo): no separar la comprobación de la escritura. Después se consulta solo para elegir el código de error.
+- Los pronósticos ajenos se ven solo cuando `arePredictionsVisible()`; la regla vive en el backend, no en el cliente.
+- Las posiciones usan `$queryRaw` con `Prisma.sql` (valores siempre parametrizados, nunca `$queryRawUnsafe`).
 - Crear un partido genera los pronósticos vacíos de los miembros de los grupos del torneo (`createMany` con `skipDuplicates`, sin consultas en bucle).
 - Un id de la ruta que no existe responde 404 `ERR001` (`orNotFound()`); una referencia inválida en el body responde 400 con su código (`ERR004` país, `ERR005` equipo...).
 - No hacer spread de un DTO en `data` de Prisma: listar los campos (oxlint `no-misused-spread` y evita escribir campos de más).
